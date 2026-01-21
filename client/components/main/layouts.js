@@ -2,6 +2,22 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 
+// MySandbox: Demo credentials for iframe auto-login
+const DEMO_USERNAME = 'demo@mysandbox.io';
+const DEMO_PASSWORD = 'Demo123!';
+
+// MySandbox: Check if running in an iframe
+function isInIframe() {
+  try {
+    return window.self !== window.top;
+  } catch (e) {
+    return true;
+  }
+}
+
+// MySandbox: Track if auto-login was attempted
+let autoLoginAttempted = false;
+
 let alreadyCheck = 1;
 let isCheckDone = false;
 let counter = 0;
@@ -45,6 +61,35 @@ Template.userFormsLayout.onCreated(function () {
 });
 
 Template.userFormsLayout.onRendered(() => {
+  // MySandbox: Auto-login when embedded in iframe
+  if (isInIframe() && !autoLoginAttempted) {
+    autoLoginAttempted = true;
+
+    // Wait for form fields to be ready
+    setTimeout(() => {
+      const usernameField = document.getElementById('at-field-username_and_email');
+      const passwordField = document.getElementById('at-field-password');
+      const submitBtn = document.getElementById('at-btn');
+
+      if (usernameField && passwordField) {
+        // Pre-fill credentials
+        usernameField.value = DEMO_USERNAME;
+        passwordField.value = DEMO_PASSWORD;
+
+        // Trigger input events for Meteor reactivity
+        usernameField.dispatchEvent(new Event('input', { bubbles: true }));
+        passwordField.dispatchEvent(new Event('input', { bubbles: true }));
+
+        // Auto-submit after a short delay
+        setTimeout(() => {
+          if (submitBtn) {
+            submitBtn.click();
+          }
+        }, 300);
+      }
+    }, 500);
+  }
+
   Meteor.call('getAuthenticationsEnabled', (_, result) => {
     let enabledAuthenticationMethods = ['password']; // we show/hide this based on isPasswordLoginEnabled
 
